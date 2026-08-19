@@ -5,6 +5,7 @@
 
 import { type Request, type Response, type NextFunction } from 'express'
 import { CardModel } from '../models/card'
+import * as security from '../lib/insecurity'
 
 interface displayCard {
   UserId: number
@@ -18,7 +19,12 @@ interface displayCard {
 export function getPaymentMethods () {
   return async (req: Request, res: Response, next: NextFunction) => {
     const displayableCards: displayCard[] = []
-    const cards = await CardModel.findAll({ where: { UserId: req.body.UserId } })
+    const loggedInUser = security.authenticatedUsers.from(req)
+    if (!loggedInUser || !loggedInUser.data) {
+      res.status(401).json({ status: 'error', data: 'Unauthorized' })
+      return
+    }
+    const cards = await CardModel.findAll({ where: { UserId: loggedInUser.data.id } })
     cards.forEach(card => {
       const displayableCard: displayCard = {
         UserId: card.UserId,
@@ -38,7 +44,12 @@ export function getPaymentMethods () {
 
 export function getPaymentMethodById () {
   return async (req: Request, res: Response, next: NextFunction) => {
-    const card = await CardModel.findOne({ where: { id: req.params.id, UserId: req.body.UserId } })
+    const loggedInUser = security.authenticatedUsers.from(req)
+    if (!loggedInUser || !loggedInUser.data) {
+      res.status(401).json({ status: 'error', data: 'Unauthorized' })
+      return
+    }
+    const card = await CardModel.findOne({ where: { id: req.params.id, UserId: loggedInUser.data.id } })
     const displayableCard: displayCard = {
       UserId: 0,
       id: 0,
@@ -67,7 +78,12 @@ export function getPaymentMethodById () {
 
 export function delPaymentMethodById () {
   return async (req: Request, res: Response, next: NextFunction) => {
-    const card = await CardModel.destroy({ where: { id: req.params.id, UserId: req.body.UserId } })
+    const loggedInUser = security.authenticatedUsers.from(req)
+    if (!loggedInUser || !loggedInUser.data) {
+      res.status(401).json({ status: 'error', data: 'Unauthorized' })
+      return
+    }
+    const card = await CardModel.destroy({ where: { id: req.params.id, UserId: loggedInUser.data.id } })
     if (card) {
       res.status(200).json({ status: 'success', data: 'Card deleted successfully.' })
     } else {
